@@ -53,3 +53,23 @@ body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
 }
+
+.marker-pin {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  /* The background-color will be set by JavaScript */
+}
+
+/* This wrapper class is required by Leaflet for L.DivIcon */
+.custom-div-icon {
+  background: none;
+  border: none;
+}
+
+tr[data-state=selected] {
+  background-color: #0D9488;
+  color: white;
+}
