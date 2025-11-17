@@ -56,13 +56,33 @@ type Location = {
 
 const allLocations: Location[] = [
   {
-    postalCode: "L7R 3Z6",
-    city: "Burlington",
+    postalCode: "L7R 4C2",
+    city: "Aldershot",
     province: "ON",
   },
   {
-    postalCode: "M5H 2N2",
-    city: "Toronto",
+    postalCode: "L7M 4A9",
+    city: "Millcroft",
+    province: "ON",
+  },
+  {
+    postalCode: "L7K 0C2",
+    city: "Alton Village",
+    province: "ON",
+  },
+  {
+    postalCode: "R3T 6E5",
+    city: "Lakeshore Road",
+    province: "MB",
+  },
+  {
+    postalCode: "L7M 4C7",
+    city: "Headon Forest",
+    province: "ON",
+  },
+  {
+    postalCode: "L6L 3K3",
+    city: "Old Bronte",
     province: "ON",
   },
 ];
@@ -272,8 +292,7 @@ export default function ExplorerPage() {
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
-                      className="hidden md:inline-flex items-center gap-2 text-sm font-medium border cursor-pointer bg-white"
-                    >
+                      className="hidden md:inline-flex items-center gap-2 text-sm font-medium border cursor-pointer bg-white">
                       <MapPin className="h-4 w-4 text-teal-600" />
                       <span>
                         {selectedLocation.postalCode} &bull;{" "}
@@ -284,13 +303,11 @@ export default function ExplorerPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     className="w-64 bg-white px-8"
-                    align="start"
-                  >
+                    align="start">
                     {allLocations.map((location) => (
                       <DropdownMenuItem
                         key={location.postalCode}
-                        onSelect={() => handleLocationChange(location)}
-                      >
+                        onSelect={() => handleLocationChange(location)}>
                         <span className="font-medium">
                           {location.postalCode}
                         </span>
@@ -421,8 +438,7 @@ export default function ExplorerPage() {
                                     ? "selected"
                                     : "undefined"
                                 }
-                                className="cursor-pointer"
-                              >
+                                className="cursor-pointer">
                                 <TableCell className="font-medium">
                                   {facility.name}
                                 </TableCell>
@@ -448,8 +464,7 @@ export default function ExplorerPage() {
                                   )}
                                 </TableCell>
                                 <TableCell
-                                  className={cn("font-medium", scoreColor)}
-                                >
+                                  className={cn("font-medium", scoreColor)}>
                                   {score}
                                 </TableCell>
                               </TableRow>
@@ -468,16 +483,14 @@ export default function ExplorerPage() {
                           variant="outline"
                           size="sm"
                           onClick={handlePreviousPage}
-                          disabled={currentPage === 1}
-                        >
+                          disabled={currentPage === 1}>
                           Previous
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={handleNextPage}
-                          disabled={currentPage === totalPages}
-                        >
+                          disabled={currentPage === totalPages}>
                           Next
                         </Button>
                       </div>

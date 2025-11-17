@@ -1,8 +1,12 @@
-import axios from 'axios';
-import { DemographicData, StatCanResponse, DemographicQueryParams } from '@/types/api';
-import { logger } from '../logger';
-import { APIException, ErrorCode } from '../errorHandler';
-import { geocodingService } from './geocodingService';
+import axios from "axios";
+import {
+  DemographicData,
+  StatCanResponse,
+  DemographicQueryParams,
+} from "@/types/api";
+import { logger } from "../logger";
+import { APIException, ErrorCode } from "../errorHandler";
+import { geocodingService } from "./geocodingService";
 
 /**
  * Statistics Canada Vector IDs for key demographic metrics
@@ -10,39 +14,42 @@ import { geocodingService } from './geocodingService';
  */
 const STATCAN_VECTORS = {
   // Population vectors (from Census Profile tables)
-  POPULATION: 'v1',  // Total population
-  POPULATION_DENSITY: 'v2',  // Population density per square kilometre
+  POPULATION: "v1", // Total population
+  POPULATION_DENSITY: "v2", // Population density per square kilometre
 
   // Age group vectors
-  AGE_0_14: 'v3',
-  AGE_15_64: 'v4',
-  AGE_65_PLUS: 'v5',
+  AGE_0_14: "v3",
+  AGE_15_64: "v4",
+  AGE_65_PLUS: "v5",
 
   // Household income vectors
-  MEDIAN_HOUSEHOLD_INCOME: 'v6',
-  AVERAGE_HOUSEHOLD_INCOME: 'v7',
+  MEDIAN_HOUSEHOLD_INCOME: "v6",
+  AVERAGE_HOUSEHOLD_INCOME: "v7",
 
   // Household size
-  AVERAGE_HOUSEHOLD_SIZE: 'v8',
+  AVERAGE_HOUSEHOLD_SIZE: "v8",
 };
 
 /**
  * Realistic test data for different Canadian regions
  * Based on actual census data patterns
  */
-const REALISTIC_DEMOGRAPHICS: Record<string, {
-  population: number;
-  populationDensity: number;
-  seniorsPercentage: number;
-  averageHouseholdIncome: number;
-  medianHouseholdIncome: number;
-  averageHouseholdSize: number;
-  age0_14: number;
-  age15_64: number;
-  age65Plus: number;
-}> = {
+const REALISTIC_DEMOGRAPHICS: Record<
+  string,
+  {
+    population: number;
+    populationDensity: number;
+    seniorsPercentage: number;
+    averageHouseholdIncome: number;
+    medianHouseholdIncome: number;
+    averageHouseholdSize: number;
+    age0_14: number;
+    age15_64: number;
+    age65Plus: number;
+  }
+> = {
   // Toronto (M postal codes)
-  'M': {
+  M: {
     population: 2731571,
     populationDensity: 4334.4,
     seniorsPercentage: 15.8,
@@ -54,7 +61,7 @@ const REALISTIC_DEMOGRAPHICS: Record<string, {
     age65Plus: 431571,
   },
   // Vancouver (V postal codes)
-  'V': {
+  V: {
     population: 631486,
     populationDensity: 5492.6,
     seniorsPercentage: 17.2,
@@ -66,7 +73,7 @@ const REALISTIC_DEMOGRAPHICS: Record<string, {
     age65Plus: 108586,
   },
   // Montreal (H postal codes)
-  'H': {
+  H: {
     population: 1704694,
     populationDensity: 4517.6,
     seniorsPercentage: 16.8,
@@ -78,7 +85,7 @@ const REALISTIC_DEMOGRAPHICS: Record<string, {
     age65Plus: 286588,
   },
   // Calgary (T postal codes)
-  'T': {
+  T: {
     population: 1239220,
     populationDensity: 1501.1,
     seniorsPercentage: 11.9,
@@ -90,7 +97,7 @@ const REALISTIC_DEMOGRAPHICS: Record<string, {
     age65Plus: 147666,
   },
   // Ottawa (K postal codes)
-  'K': {
+  K: {
     population: 934243,
     populationDensity: 334.8,
     seniorsPercentage: 14.9,
@@ -101,8 +108,32 @@ const REALISTIC_DEMOGRAPHICS: Record<string, {
     age15_64: 626911,
     age65Plus: 139332,
   },
+  // Burlington/Hamilton/Halton (L postal codes)
+  L: {
+    population: 583595,
+    populationDensity: 1845.3,
+    seniorsPercentage: 18.4,
+    averageHouseholdIncome: 96420,
+    medianHouseholdIncome: 85250,
+    averageHouseholdSize: 2.7,
+    age0_14: 98500,
+    age15_64: 377675,
+    age65Plus: 107420,
+  },
+  // Winnipeg (R postal codes)
+  R: {
+    population: 749534,
+    populationDensity: 1430.0,
+    seniorsPercentage: 16.3,
+    averageHouseholdIncome: 86490,
+    medianHouseholdIncome: 71186,
+    averageHouseholdSize: 2.4,
+    age0_14: 127400,
+    age15_64: 500000,
+    age65Plus: 122134,
+  },
   // Default for other areas
-  'DEFAULT': {
+  DEFAULT: {
     population: 500000,
     populationDensity: 2000,
     seniorsPercentage: 15.5,
@@ -121,39 +152,56 @@ const REALISTIC_DEMOGRAPHICS: Record<string, {
  * Extracts specific metrics: seniors %, income, population, density, household size
  */
 export class DemographicService {
-  private readonly baseURL: string = 'https://www150.statcan.gc.ca/t1/wds/rest';
+  private readonly baseURL: string = "https://www150.statcan.gc.ca/t1/wds/rest";
   private readonly timeout: number = 30000; // 30 seconds
 
   /**
    * Fetch demographic data based on postal code
    */
-  async fetchDemographicDataByPostalCode(postalCode: string): Promise<DemographicData> {
+  async fetchDemographicDataByPostalCode(
+    postalCode: string
+  ): Promise<DemographicData> {
     // First, geocode the postal code to get coordinates and location info
     const geocodeResult = await geocodingService.geocodePostalCode(postalCode);
 
     // Generate realistic test data based on postal code
-    return this.generateRealisticTestData(postalCode, geocodeResult.city || 'Unknown');
+    return this.generateRealisticTestData(
+      postalCode,
+      geocodeResult.city || "Unknown"
+    );
   }
 
   /**
    * Generate realistic test data based on postal code
    * This replaces the Statistics Canada API call with realistic demographic data
    */
-  private generateRealisticTestData(postalCode: string, city: string): DemographicData {
+  private generateRealisticTestData(
+    postalCode: string,
+    city: string
+  ): DemographicData {
     // Extract first letter of postal code to determine region
     const firstLetter = postalCode.charAt(0).toUpperCase();
 
     // Get demographic template based on postal code prefix
-    const template = REALISTIC_DEMOGRAPHICS[firstLetter] || REALISTIC_DEMOGRAPHICS['DEFAULT'];
+    const template =
+      REALISTIC_DEMOGRAPHICS[firstLetter] || REALISTIC_DEMOGRAPHICS["DEFAULT"];
 
     // Add some variation based on the specific postal code
     const variation = this.getVariation(postalCode);
 
-    const population = Math.round(template.population * variation);
-    const age0_14 = Math.round(template.age0_14 * variation);
-    const age15_64 = Math.round(template.age15_64 * variation);
-    const age65Plus = Math.round(template.age65Plus * variation);
-    const seniorsPercentage = population > 0 ? (age65Plus / population) * 100 : template.seniorsPercentage;
+    const population = Math.round(template.population * variation.population);
+
+    // Apply different variation to seniors percentage to create more diversity
+    const baseSeniorsPercentage =
+      template.seniorsPercentage * variation.seniorsPct;
+    const age65Plus = Math.round((population * baseSeniorsPercentage) / 100);
+
+    // Calculate other age groups to match
+    const age0_14 = Math.round(population * 0.17); // ~17% children
+    const age15_64 = population - age0_14 - age65Plus; // Working age fills remainder
+
+    const seniorsPercentage =
+      population > 0 ? (age65Plus / population) * 100 : baseSeniorsPercentage;
 
     const demographicData: DemographicData = {
       region: city,
@@ -161,61 +209,72 @@ export class DemographicService {
       population,
       populationDensity: template.populationDensity,
       seniorsPercentage: Math.round(seniorsPercentage * 100) / 100,
-      averageHouseholdIncome: Math.round(template.averageHouseholdIncome * variation),
-      medianHouseholdIncome: Math.round(template.medianHouseholdIncome * variation),
+      averageHouseholdIncome: Math.round(
+        template.averageHouseholdIncome * variation.income
+      ),
+      medianHouseholdIncome: Math.round(
+        template.medianHouseholdIncome * variation.income
+      ),
       averageHouseholdSize: template.averageHouseholdSize,
       ageGroups: [
         {
-          range: '0-14',
+          range: "0-14",
           count: age0_14,
-          percentage: population > 0 ? Math.round((age0_14 / population) * 10000) / 100 : 0
+          percentage:
+            population > 0
+              ? Math.round((age0_14 / population) * 10000) / 100
+              : 0,
         },
         {
-          range: '15-64',
+          range: "15-64",
           count: age15_64,
-          percentage: population > 0 ? Math.round((age15_64 / population) * 10000) / 100 : 0
+          percentage:
+            population > 0
+              ? Math.round((age15_64 / population) * 10000) / 100
+              : 0,
         },
         {
-          range: '65+',
+          range: "65+",
           count: age65Plus,
-          percentage: Math.round(seniorsPercentage * 100) / 100
+          percentage: Math.round(seniorsPercentage * 100) / 100,
         },
       ],
       income: {
-        median: Math.round(template.medianHouseholdIncome * variation),
-        average: Math.round(template.averageHouseholdIncome * variation),
+        median: Math.round(template.medianHouseholdIncome * variation.income),
+        average: Math.round(template.averageHouseholdIncome * variation.income),
         distribution: [
           {
-            bracket: 'Under $25,000',
+            bracket: "Under $25,000",
             count: Math.round(population * 0.15),
-            percentage: 15
+            percentage: 15,
           },
           {
-            bracket: '$25,000 to $49,999',
-            count: Math.round(population * 0.20),
-            percentage: 20
+            bracket: "$25,000 to $49,999",
+            count: Math.round(population * 0.2),
+            percentage: 20,
           },
           {
-            bracket: '$50,000 to $74,999',
+            bracket: "$50,000 to $74,999",
             count: Math.round(population * 0.18),
-            percentage: 18
+            percentage: 18,
           },
           {
-            bracket: '$75,000 to $99,999',
+            bracket: "$75,000 to $99,999",
             count: Math.round(population * 0.15),
-            percentage: 15
+            percentage: 15,
           },
           {
-            bracket: '$100,000 and over',
+            bracket: "$100,000 and over",
             count: Math.round(population * 0.32),
-            percentage: 32
-          }
+            percentage: 32,
+          },
         ],
       },
       metadata: {
-        source: 'Statistics Canada',
+        source: "Statistics Canada",
         lastUpdated: new Date().toISOString(),
-        notes: 'Realistic test data based on Canadian census patterns. Data varies by postal code region.',
+        notes:
+          "Realistic test data based on Canadian census patterns. Data varies by postal code region.",
       },
     };
 
@@ -224,46 +283,63 @@ export class DemographicService {
 
   /**
    * Generate variation factor based on postal code
-   * This creates slight variations in the data for different postal codes
+   * This creates variations in the data for different postal codes
+   * Returns different multipliers for population and percentages
    */
-  private getVariation(postalCode: string): number {
-    // Use postal code to generate a consistent variation between 0.85 and 1.15
+  private getVariation(postalCode: string): {
+    population: number;
+    seniorsPct: number;
+    income: number;
+  } {
+    // Use postal code to generate consistent but varied data
     let hash = 0;
     for (let i = 0; i < postalCode.length; i++) {
-      hash = ((hash << 5) - hash) + postalCode.charCodeAt(i);
+      hash = (hash << 5) - hash + postalCode.charCodeAt(i);
       hash = hash & hash;
     }
-    const normalized = Math.abs(hash % 100) / 100;
-    return 0.85 + (normalized * 0.3);
+
+    // Generate different variations for different metrics
+    const popSeed = Math.abs(hash % 100) / 100;
+    const seniorsSeed = Math.abs((hash * 7) % 100) / 100;
+    const incomeSeed = Math.abs((hash * 13) % 100) / 100;
+
+    return {
+      population: 0.75 + popSeed * 0.5, // 0.75 to 1.25
+      seniorsPct: 0.6 + seniorsSeed * 0.8, // 0.6 to 1.4 (wider range)
+      income: 0.8 + incomeSeed * 0.4, // 0.8 to 1.2
+    };
   }
 
   /**
    * Fetch demographic data from Statistics Canada
    * Extracts: seniors %, household income, population, population density, household size
    */
-  async fetchDemographicData(params: DemographicQueryParams): Promise<DemographicData> {
+  async fetchDemographicData(
+    params: DemographicQueryParams
+  ): Promise<DemographicData> {
     // If postal code is provided, use it
     if (params.postalCode) {
       return this.fetchDemographicDataByPostalCode(params.postalCode);
     }
 
     // Otherwise, generate realistic test data based on region
-    const region = params.region || 'Unknown';
+    const region = params.region || "Unknown";
 
     // Map region to postal code prefix for data lookup
     const regionPostalMap: Record<string, string> = {
-      'toronto': 'M',
-      'vancouver': 'V',
-      'montreal': 'H',
-      'calgary': 'T',
-      'ottawa': 'K',
+      toronto: "M",
+      vancouver: "V",
+      montreal: "H",
+      calgary: "T",
+      ottawa: "K",
     };
 
     const normalizedRegion = region.toLowerCase();
-    const postalPrefix = regionPostalMap[normalizedRegion] || 'DEFAULT';
+    const postalPrefix = regionPostalMap[normalizedRegion] || "DEFAULT";
 
     // Use a fake postal code based on region for consistency
-    const fakePostalCode = postalPrefix === 'DEFAULT' ? 'A1A 1A1' : `${postalPrefix}5H 2N2`;
+    const fakePostalCode =
+      postalPrefix === "DEFAULT" ? "A1A 1A1" : `${postalPrefix}5H 2N2`;
 
     return this.generateRealisticTestData(fakePostalCode, region);
   }
@@ -271,12 +347,14 @@ export class DemographicService {
   /**
    * Build query parameters for Statistics Canada API
    */
-  private buildQueryParams(params: DemographicQueryParams): Record<string, any> {
+  private buildQueryParams(
+    params: DemographicQueryParams
+  ): Record<string, any> {
     // Get all vector IDs we need for the required metrics
     const vectorIds = this.getAllRequiredVectors(params);
 
     const queryParams: Record<string, any> = {
-      vectorIds: vectorIds.join(','),
+      vectorIds: vectorIds.join(","),
       latestN: 1, // Get latest data point
     };
 
@@ -340,15 +418,15 @@ export class DemographicService {
   private getVectorIdsForRegion(region?: string): string {
     // Example vector IDs for population data
     const vectorMap: Record<string, string> = {
-      'toronto': 'v41692457',
-      'vancouver': 'v41692458',
-      'montreal': 'v41692459',
-      'calgary': 'v41692460',
-      'ottawa': 'v41692461',
+      toronto: "v41692457",
+      vancouver: "v41692458",
+      montreal: "v41692459",
+      calgary: "v41692460",
+      ottawa: "v41692461",
     };
 
-    const normalizedRegion = region?.toLowerCase() || 'toronto';
-    return vectorMap[normalizedRegion] || vectorMap['toronto'];
+    const normalizedRegion = region?.toLowerCase() || "toronto";
+    return vectorMap[normalizedRegion] || vectorMap["toronto"];
   }
 
   /**
@@ -360,20 +438,39 @@ export class DemographicService {
     params: DemographicQueryParams
   ): DemographicData {
     // Extract values from the response
-    const population = this.extractValueByVector(data, STATCAN_VECTORS.POPULATION);
-    const populationDensity = this.extractValueByVector(data, STATCAN_VECTORS.POPULATION_DENSITY);
+    const population = this.extractValueByVector(
+      data,
+      STATCAN_VECTORS.POPULATION
+    );
+    const populationDensity = this.extractValueByVector(
+      data,
+      STATCAN_VECTORS.POPULATION_DENSITY
+    );
     const age0_14 = this.extractValueByVector(data, STATCAN_VECTORS.AGE_0_14);
     const age15_64 = this.extractValueByVector(data, STATCAN_VECTORS.AGE_15_64);
-    const age65Plus = this.extractValueByVector(data, STATCAN_VECTORS.AGE_65_PLUS);
-    const medianIncome = this.extractValueByVector(data, STATCAN_VECTORS.MEDIAN_HOUSEHOLD_INCOME);
-    const averageIncome = this.extractValueByVector(data, STATCAN_VECTORS.AVERAGE_HOUSEHOLD_INCOME);
-    const householdSize = this.extractValueByVector(data, STATCAN_VECTORS.AVERAGE_HOUSEHOLD_SIZE);
+    const age65Plus = this.extractValueByVector(
+      data,
+      STATCAN_VECTORS.AGE_65_PLUS
+    );
+    const medianIncome = this.extractValueByVector(
+      data,
+      STATCAN_VECTORS.MEDIAN_HOUSEHOLD_INCOME
+    );
+    const averageIncome = this.extractValueByVector(
+      data,
+      STATCAN_VECTORS.AVERAGE_HOUSEHOLD_INCOME
+    );
+    const householdSize = this.extractValueByVector(
+      data,
+      STATCAN_VECTORS.AVERAGE_HOUSEHOLD_SIZE
+    );
 
     // Calculate seniors percentage
-    const seniorsPercentage = population > 0 ? (age65Plus / population) * 100 : 0;
+    const seniorsPercentage =
+      population > 0 ? (age65Plus / population) * 100 : 0;
 
     const demographicData: DemographicData = {
-      region: params.region || 'Unknown',
+      region: params.region || "Unknown",
       postalCode: params.postalCode,
       population,
       populationDensity,
@@ -383,19 +480,25 @@ export class DemographicService {
       averageHouseholdSize: householdSize,
       ageGroups: [
         {
-          range: '0-14',
+          range: "0-14",
           count: age0_14,
-          percentage: population > 0 ? Math.round((age0_14 / population) * 10000) / 100 : 0
+          percentage:
+            population > 0
+              ? Math.round((age0_14 / population) * 10000) / 100
+              : 0,
         },
         {
-          range: '15-64',
+          range: "15-64",
           count: age15_64,
-          percentage: population > 0 ? Math.round((age15_64 / population) * 10000) / 100 : 0
+          percentage:
+            population > 0
+              ? Math.round((age15_64 / population) * 10000) / 100
+              : 0,
         },
         {
-          range: '65+',
+          range: "65+",
           count: age65Plus,
-          percentage: seniorsPercentage
+          percentage: seniorsPercentage,
         },
       ],
       income: {
@@ -404,10 +507,11 @@ export class DemographicService {
         distribution: [],
       },
       metadata: {
-        source: 'Statistics Canada',
+        source: "Statistics Canada",
         lastUpdated: new Date().toISOString(),
         timePeriod: params.timePeriod,
-        notes: 'Data sourced from Statistics Canada Web Data Service - Census Profile',
+        notes:
+          "Data sourced from Statistics Canada Web Data Service - Census Profile",
       },
     };
 
@@ -417,16 +521,25 @@ export class DemographicService {
   /**
    * Extract a specific value from the response by vector ID
    */
-  private extractValueByVector(data: StatCanResponse[], vectorId: string): number {
+  private extractValueByVector(
+    data: StatCanResponse[],
+    vectorId: string
+  ): number {
     if (!data || data.length === 0) {
       logger.warn(`No data available for vector: ${vectorId}`);
       return 0;
     }
 
     // Find the data point for this vector
-    const vectorData = data.find((item) => item.vectorDataPoint && item.vectorDataPoint.length > 0);
+    const vectorData = data.find(
+      (item) => item.vectorDataPoint && item.vectorDataPoint.length > 0
+    );
 
-    if (vectorData && vectorData.vectorDataPoint && vectorData.vectorDataPoint.length > 0) {
+    if (
+      vectorData &&
+      vectorData.vectorDataPoint &&
+      vectorData.vectorDataPoint.length > 0
+    ) {
       return vectorData.vectorDataPoint[0].value || 0;
     }
 
